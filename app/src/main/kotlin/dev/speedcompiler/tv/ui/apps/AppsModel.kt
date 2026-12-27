@@ -69,6 +69,8 @@ class AppsDeps(
     val setSmoother: suspend (String, Boolean) -> Unit = { _, _ -> },
     /** The installed app's fingerprint now, which changes on an update before any recompile. */
     val fingerprint: (String) -> String? = { null },
+    /** Home still lists a watched app after its uninstall, so its detail screen can open for a missing package. */
+    val isInstalled: suspend (String) -> Boolean = { true },
 )
 
 /** The app's status word: live queue state first, then the stored result; a finished job with no stored result counts as Compiled. */
@@ -134,6 +136,7 @@ fun rememberAppsDeps(): AppsDeps {
             // Off needs no refresh restore: the next normal compile records one again.
             setSmoother = { p, on -> dao.setUseSpeed(p, on); if (on) dropRefresh(graph, p) },
             fingerprint = graph.packageSystem::fingerprint,
+            isInstalled = { p -> withContext(Dispatchers.IO) { graph.packageSystem.fingerprint(p) != null } },
         )
     }
 }

@@ -133,8 +133,8 @@ interface QueueDao {
     )
     fun active(): Flow<List<QueueItem>>
 
-    /** Finished jobs, newest first. */
-    @Query("SELECT * FROM queue_item WHERE state IN ('DONE', 'FAILED', 'SKIPPED') ORDER BY finishedAt DESC, id DESC LIMIT 50")
+    /** Every finished job, newest first. Only the user deletes these. */
+    @Query("SELECT * FROM queue_item WHERE state IN ('DONE', 'FAILED', 'SKIPPED') ORDER BY finishedAt DESC, id DESC")
     fun history(): Flow<List<QueueItem>>
 
     @Query("SELECT * FROM queue_item WHERE state IN ('QUEUED', 'WAITING_GATE', 'RUNNING')")
@@ -143,9 +143,16 @@ interface QueueDao {
     @Query("SELECT * FROM queue_item WHERE packageName = :packageName AND state IN ('QUEUED', 'WAITING_GATE', 'RUNNING') LIMIT 1")
     suspend fun activeFor(packageName: String): QueueItem?
 
-    /** Drops finished rows that ended before [before]. */
-    @Query("DELETE FROM queue_item WHERE state IN ('DONE', 'FAILED', 'SKIPPED') AND finishedAt < :before")
-    suspend fun pruneFinished(before: Long)
+    @Query("SELECT DISTINCT packageName FROM queue_item WHERE state IN ('DONE', 'FAILED', 'SKIPPED')")
+    suspend fun finishedPackages(): List<String>
+
+    /** Drops one finished row; an active job is left alone. */
+    @Query("DELETE FROM queue_item WHERE id = :id AND state IN ('DONE', 'FAILED', 'SKIPPED')")
+    suspend fun deleteFinished(id: Long)
+
+    /** Drops the finished rows of [packageNames]; their active jobs are left alone. */
+    @Query("DELETE FROM queue_item WHERE packageName IN (:packageNames) AND state IN ('DONE', 'FAILED', 'SKIPPED')")
+    suspend fun deleteFinishedByPackages(packageNames: List<String>)
 
     @Query("UPDATE queue_item SET state = 'QUEUED', startedAt = NULL WHERE id = :id AND state = 'RUNNING'")
     suspend fun requeueIfRunning(id: Long)

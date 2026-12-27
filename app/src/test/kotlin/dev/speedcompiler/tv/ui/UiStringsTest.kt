@@ -40,6 +40,8 @@ class UiStringsTest {
         assertEquals("Nuvio and 2 others", res.getQuantityString(R.plurals.setup_subject_others, 2, "Nuvio", 2))
         assertEquals("Cancel the 1 app in the queue?", res.getQuantityString(R.plurals.activity_confirm_cancel, 1, 1))
         assertEquals("Cancel all 4 apps in the queue?", res.getQuantityString(R.plurals.activity_confirm_cancel, 4, 4))
+        assertEquals("Clear 1 history entry for uninstalled apps?", res.getQuantityString(R.plurals.activity_confirm_clear, 1, 1))
+        assertEquals("Clear 4 history entries for uninstalled apps?", res.getQuantityString(R.plurals.activity_confirm_clear, 4, 4))
     }
 
     @Test fun doubleSpacesSurviveResourceCompile() {

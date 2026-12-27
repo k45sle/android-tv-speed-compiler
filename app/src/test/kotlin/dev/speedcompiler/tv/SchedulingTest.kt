@@ -328,7 +328,7 @@ class SchedulingTest {
         assertEquals(listOf("a"), optimizer.optimized)
     }
 
-    @Test fun weeklyVerifyPrunesOldEventsAndFinishedRows() = runBlocking {
+    @Test fun weeklyVerifyPrunesOldEventsAndKeepsFinishedRows() = runBlocking {
         val day = 24L * 60 * 60 * 1000
         (g.clock as FakeClock).now = 200 * day
         val events = g.database.events()
@@ -343,7 +343,7 @@ class SchedulingTest {
         q.insert(row(QueueState.QUEUED, null))
         runVerify(g)
         assertEquals(listOf("new"), g.database.events().recent(10).first().map { it.kind })
-        assertEquals(listOf(2L, 3L), (q.history().first() + q.activeNow()).map { it.id }.sorted())
+        assertEquals(listOf(1L, 2L, 3L), (q.history().first() + q.activeNow()).map { it.id }.sorted())
     }
 
     @Test fun optimizeWorkRequiresStorageNotLow() = runBlocking {
@@ -444,6 +444,78 @@ class SchedulingTest {
         await("second run") { optimizer.optimized.size == 2 }
         assertEquals(QueueState.FAILED, state(1)) // the failed row stays in the history
         assertEquals("a", g.database.queue().get(2)!!.packageName)
+    }
+
+    private suspend fun finished(pkg: String, state: QueueState = QueueState.FAILED) = g.database.queue().insert(
+        QueueItem(packageName = pkg, source = QueueSource.AUTO, state = state, enqueuedAt = 1, finishedAt = 2),
+    )
+    private suspend fun historyApps() = g.scheduler.history.first().map { it.packageName }.sorted()
+
+    @Test fun retryOfAnUninstalledAppDoesNothing() = runBlocking {
+        val id = finished("a")
+        system.apps.remove("a")
+        g.scheduler.retry(id)
+        assertEquals(emptyList<QueueItem>(), g.database.queue().activeNow())
+        assertEquals(emptyList<WorkInfo>(), infos("a"))
+        assertEquals(QueueState.FAILED, state(id))
+    }
+
+    @Test fun deleteHistoryRemovesOnlyThatFinishedRow() = runBlocking {
+        val gone = finished("a")
+        finished("a", QueueState.DONE)
+        g.scheduler.enqueue("b")
+        val active = g.database.queue().activeNow().single().id
+        g.scheduler.deleteHistory(gone)
+        g.scheduler.deleteHistory(active)
+        assertNull(g.database.queue().get(gone))
+        assertEquals(listOf("a"), historyApps())
+        assertEquals(listOf(active), g.database.queue().activeNow().map { it.id })
+    }
+
+    @Test fun clearUninstalledRemovesOnlyFinishedRowsOfMissingApps() = runBlocking {
+        QueueState.entries.forEach { finished("gone", it) }
+        finished("a")
+        finished("back") // reinstalled after the screen read the installed set
+        system.apps["back"] = "2"
+        finished("left") // uninstalled after the screen read it, so the user did not see it marked
+        g.scheduler.clearUninstalledHistory(setOf("a", "b", "left"))
+        assertEquals(listOf("a", "back", "left"), historyApps())
+        assertEquals(setOf(QueueState.QUEUED, QueueState.WAITING_GATE, QueueState.RUNNING), g.database.queue().activeNow().map { it.state }.toSet())
+    }
+
+    @Test fun clearUninstalledTakesMorePackagesThanOneSqlStatement() = runBlocking {
+        repeat(1_100) { finished("gone$it") }
+        finished("a")
+        g.scheduler.clearUninstalledHistory(setOf("a", "b"))
+        assertEquals(listOf("a"), historyApps())
+    }
+
+    @Test fun historyHasNoRowLimit() = runBlocking {
+        repeat(60) { finished("a") }
+        assertEquals(60, g.scheduler.history.first().size)
+    }
+
+    @Test fun detectCancelsAnUninstalledAppsJobButKeepsItWatched() = runBlocking {
+        g.database.watchedApps().upsert(WatchedApp("a", "1"))
+        g.scheduler.enqueue("a")
+        system.apps.remove("a")
+        runDetect(g)
+        assertEquals(emptyList<QueueItem>(), g.database.queue().activeNow())
+        assertEquals(listOf("a"), g.database.watchedApps().list().map { it.packageName })
+        system.apps["a"] = "2" // reinstalled: picked up as a change
+        g.database.syncState().put(dev.speedcompiler.tv.watch.SyncState("pkg_boot_count", "0")) // the fake lists no changes, so force the full compare
+        runDetect(g)
+        assertEquals(listOf("a"), g.database.queue().activeNow().map { it.packageName })
+    }
+
+    @Test fun aJobWhoseAppIsGoneIsSkippedNotCompiled() = runBlocking {
+        g.database.watchedApps().upsert(WatchedApp("a", "1"))
+        system.apps.remove("a")
+        optimizeNow("a")
+        await("skipped") { state(1) == QueueState.SKIPPED }
+        assertEquals("Not installed", g.database.queue().get(1)!!.failureReason)
+        assertEquals(emptyList<String>(), optimizer.optimized)
+        assertEquals(1, g.database.watchedApps().list().size)
     }
 
     @Test fun systemUpdateIsReportedOnce() = runBlocking {

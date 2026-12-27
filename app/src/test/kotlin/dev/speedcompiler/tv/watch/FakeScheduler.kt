@@ -19,7 +19,7 @@ class FakeScheduler(var gateStatus: GateStatus = GateStatus.Open) : Scheduler {
     }
 
     override val history: Flow<List<QueueItem>> = items.map { all ->
-        all.filter { it.state in setOf(QueueState.DONE, QueueState.FAILED, QueueState.SKIPPED) }.reversed()
+        all.filter { it.finished }.reversed()
     }
 
     override suspend fun watch(packageName: String) { calls += "watch:$packageName" }
@@ -28,6 +28,14 @@ class FakeScheduler(var gateStatus: GateStatus = GateStatus.Open) : Scheduler {
     override suspend fun optimizeNow(packageName: String) { calls += "optimizeNow:$packageName"; add(packageName, runNow = true) }
     override suspend fun cancel(id: Long) { calls += "cancel:$id"; setState(id, QueueState.SKIPPED) }
     override suspend fun retry(id: Long) { calls += "retry:$id"; setState(id, QueueState.QUEUED) }
+
+    override suspend fun deleteHistory(id: Long) { calls += "deleteHistory:$id"; items.update { all -> all.filterNot { it.id == id && it.finished } } }
+    override suspend fun clearUninstalledHistory(installed: Set<String>) {
+        calls += "clearUninstalledHistory"
+        items.update { all -> all.filterNot { it.finished && it.packageName !in installed } }
+    }
+
+    private val QueueItem.finished get() = state in setOf(QueueState.DONE, QueueState.FAILED, QueueState.SKIPPED)
 
     private fun add(packageName: String, runNow: Boolean) {
         val item = QueueItem(nextId++, packageName, QueueSource.MANUAL, enqueuedAt = System.currentTimeMillis(), runNow = runNow)

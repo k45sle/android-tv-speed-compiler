@@ -194,6 +194,25 @@ class AppsScreensTest : ComposeTestBase() {
         assertEquals(listOf("unwatch:a.alpha"), scheduler.calls)
     }
 
+    @Test
+    fun anUninstalledAppHasNoReset() {
+        watched.value = listOf(WatchedApp("a.gone", "f")) // Home still lists it
+        val d = AppsDeps(
+            loadApps = { apps }, scheduler = scheduler, watched = watched, musicActive = { false },
+            setAutoOptimize = { _, _ -> }, isInstalled = { it != "a.gone" },
+        )
+        detailScreen("a.gone", d)
+        rule.onNodeWithText("Stop watching", ignoreCase = true).assertIsDisplayed()
+        rule.onAllNodesWithText("Reset", ignoreCase = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun thePickerSkipsPackagesThatAreNotInstalled() {
+        val context = rule.activity.applicationContext
+        val found = kotlinx.coroutines.runBlocking { loadUserApps(context, listOf("a.gone")) }
+        assertEquals(emptyList<AppInfo>(), found)
+    }
+
     private fun resetDeps(reset: MutableList<String>, ok: Boolean) = AppsDeps(
         loadApps = { apps }, scheduler = scheduler, watched = watched, musicActive = { music },
         setAutoOptimize = { _, _ -> }, now = { 1_800_000_000_000 },

@@ -72,6 +72,15 @@
     <string name="activity_history">History</string>
     <string name="activity_nothing_run">Nothing has run yet</string>
     <string name="activity_retry_app">Retry %1$s</string>
+    <string name="activity_uninstalled">Uninstalled</string>
+    <string name="activity_delete">Delete</string>
+    <string name="activity_delete_app">Delete %1$s, %2$s</string>
+    <string name="activity_clear_uninstalled">Clear uninstalled</string>
+    <plurals name="activity_confirm_clear">
+        <item quantity="one">Clear %1$d history entry for uninstalled apps?</item>
+        <item quantity="other">Clear %1$d history entries for uninstalled apps?</item>
+    </plurals>
+    <string name="activity_clear">Clear</string>
     <string name="activity_failure_reason">%1$s: %2$s</string>
     <string name="activity_no_output">No output recorded</string>
     <string name="setup_reason_not_paired">The TV does not trust this app yet.</string>

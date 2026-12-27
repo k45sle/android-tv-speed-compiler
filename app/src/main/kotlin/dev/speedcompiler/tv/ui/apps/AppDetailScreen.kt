@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppDetailScreen(packageName: String, go: (String) -> Unit, onBack: () -> Unit, deps: AppsDeps = rememberAppsDeps()) {
     val loaded by produceState<AppInfo?>(null, deps, packageName) { value = deps.loadApp(packageName) }
+    val installed by produceState(true, deps, packageName) { value = deps.isInstalled(packageName) }
     val queue by remember(deps) { deps.scheduler.queue }.collectAsState(emptyList())
     val watched by remember(deps) { deps.watched }.collectAsState(emptyList())
     val history by remember(deps) { deps.scheduler.history }.collectAsState(emptyList())
@@ -115,6 +116,7 @@ fun AppDetailScreen(packageName: String, go: (String) -> Unit, onBack: () -> Uni
         onToggleWatch = { scope.launch { if (mine != null) deps.scheduler.unwatch(packageName) else deps.scheduler.watch(packageName) } },
         onAuto = { scope.launch { deps.setAutoOptimize(packageName, it) } },
         onReset = { confirmReset = true },
+        canReset = installed,
         resetNote = resetNote,
         onOpen = launch?.let { i -> { ctx.startActivity(i) } },
         onBack = onBack,
@@ -150,6 +152,8 @@ fun AppDetailContent(
     runs: List<QueueItem> = emptyList(),
     onReset: () -> Unit = {},
     resetNote: String? = null,
+    /** False when the app is uninstalled: there is nothing to reset. */
+    canReset: Boolean = true,
     /** Opens the app on the TV itself; null hides the button. Only offered while the app waits for you to use it. */
     onOpen: (() -> Unit)? = null,
     /** This app's measured smoothness for its current version. */
@@ -238,7 +242,7 @@ fun AppDetailContent(
                             { mem.id.value = "optimize"; mem.pending = true; onSmoother(false) },
                             Modifier.remembersFocus(mem, "normal"),
                         )
-                        ArcadeButton(stringResource(R.string.detail_reset), onReset, Modifier.remembersFocus(mem, "reset"))
+                        if (canReset) ArcadeButton(stringResource(R.string.detail_reset), onReset, Modifier.remembersFocus(mem, "reset"))
                     }
                     if (resetNote != null) Text(resetNote, style = MaterialTheme.typography.bodyMedium)
                     if (watched != null) {

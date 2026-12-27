@@ -386,4 +386,123 @@ class HomeActivityTest : ComposeTestBase() {
         rule.onAllNodesWithText("CANCEL ALL")[1].invokeClick()
         assertEquals(listOf(1L, 2L), cancelled)
     }
+
+    private fun finished(id: Long, pkg: String, state: QueueState = QueueState.FAILED) =
+        QueueItem(id, pkg, QueueSource.AUTO, state, 1_000, startedAt = 2_000, finishedAt = 60_000 * id, failureReason = "Connection lost".takeIf { state == QueueState.FAILED })
+    private fun rowOf(id: Long, name: String, state: String = "Failed, Uninstalled") = "$name, $state, ${clockText(60_000 * id, utc)}, Connection lost"
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    private fun press(key: Key) {
+        rule.onNode(androidx.compose.ui.test.isFocused()).performKeyInput { keyDown(key); keyUp(key) }
+        rule.waitForIdle()
+    }
+
+    /** Activity over a live history, as on a TV: keyboard mode, and Delete and Clear take their rows away. */
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun liveActivity(start: List<QueueItem>, installed: Set<String>?): androidx.compose.runtime.MutableState<List<QueueItem>> {
+        val history = androidx.compose.runtime.mutableStateOf(start)
+        show {
+            val input = androidx.compose.ui.platform.LocalInputModeManager.current
+            androidx.compose.runtime.SideEffect { input.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }
+            ActivityContent(
+                emptyList(), history.value, events, look, {}, {}, now, utc, installed = installed,
+                onDelete = { id -> history.value = history.value.filter { it.id != id } },
+                onClearUninstalled = { history.value = history.value.filter { it.packageName in installed!! } },
+            )
+        }
+        return history
+    }
+
+    @Test
+    fun uninstalledRowsAreMarkedAndOfferNoRetry() {
+        val queue = listOf(QueueEntry(queued(1, "c.gone"), 0, Eta.None))
+        val cancelled = mutableListOf<Long>()
+        show {
+            ActivityContent(queue, listOf(finished(3, "a.alpha"), finished(2, "b.beta")), events, look, { cancelled += it }, {}, now, utc, installed = setOf("b.beta"))
+        }
+        rule.onAllNodesWithText("UNINSTALLED", useUnmergedTree = true).assertCountEquals(2)
+        rule.onNodeWithContentDescription(rowOf(3, "Alpha")).assertIsDisplayed()
+        rule.onNodeWithContentDescription(rowOf(2, "Beta", "Failed")).assertIsDisplayed()
+        rule.onAllNodesWithText("Failed: Connection lost", useUnmergedTree = true).assertCountEquals(2)
+        rule.onAllNodesWithContentDescription("Retry Alpha").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Retry Beta").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Gone, Queued, Uninstalled").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Cancel Gone").invokeClick()
+        assertEquals(listOf(1L), cancelled)
+        everyClickableIsLabelled()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/activity_uninstalled.png")
+    }
+
+    @Test
+    fun beforeTheInstalledAppsAreKnownNothingIsMarked() {
+        show { ActivityContent(emptyList(), listOf(finished(3, "a.alpha")), events, look, {}, {}, now, utc, installed = null) }
+        rule.onAllNodesWithText("UNINSTALLED", useUnmergedTree = true).assertCountEquals(0)
+        rule.onAllNodesWithText("CLEAR UNINSTALLED").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Retry Alpha").assertIsDisplayed()
+    }
+
+    @Test
+    fun deleteIsRightOfTheRowAndFocusMovesToTheNeighbor() {
+        val history = liveActivity(listOf(finished(3, "a.alpha"), finished(2, "b.beta"), finished(1, "c.gamma")), setOf("a.alpha", "b.beta"))
+        rule.onNodeWithContentDescription(rowOf(3, "Alpha", "Failed")).requestFocus()
+        rule.waitForIdle()
+        press(Key.DirectionRight)
+        rule.onNodeWithContentDescription("Retry Alpha").assertIsFocused()
+        press(Key.DirectionRight)
+        rule.onNodeWithContentDescription("Delete Alpha, ${clockText(180_000, utc)}").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(2L, 1L), history.value.map { it.id })
+        rule.onNodeWithContentDescription(rowOf(2, "Beta", "Failed")).assertIsFocused()
+        // The last row falls back to the one above it. An uninstalled row has no Retry, so Delete is the first button.
+        rule.onNodeWithContentDescription(rowOf(1, "Gamma")).requestFocus()
+        rule.waitForIdle()
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        rule.onNodeWithContentDescription(rowOf(2, "Beta", "Failed")).assertIsFocused()
+        // The only row left: the History header.
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        assertEquals(emptyList<QueueItem>(), history.value)
+        rule.onNodeWithText("HISTORY").assertIsFocused()
+    }
+
+    @Test
+    fun deletingFarDownALongHistoryKeepsFocusOnScreen() {
+        val history = liveActivity((40L downTo 1).map { finished(it, "p.app$it") }, null)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription(rowOf(20, "App20", "Failed")))
+        rule.onNodeWithContentDescription("Delete App20, ${clockText(60_000 * 20, utc)}").requestFocus()
+        rule.waitForIdle()
+        press(Key.DirectionCenter)
+        assertEquals(39, history.value.size)
+        // The row below was past the edge of the screen, so the one above took focus.
+        rule.onNodeWithContentDescription(rowOf(21, "App21", "Failed")).assertIsFocused().assertIsDisplayed()
+    }
+
+    @Test
+    fun clearUninstalledAsksFirstAndKeepsInstalledApps() {
+        val history = liveActivity(listOf(finished(4, "a.alpha"), finished(3, "b.beta"), finished(2, "a.alpha", QueueState.DONE)), setOf("b.beta"))
+        rule.onNodeWithText("HISTORY").requestFocus()
+        rule.waitForIdle()
+        press(Key.DirectionRight)
+        rule.onNodeWithText("CLEAR UNINSTALLED").assertIsFocused()
+        press(Key.DirectionCenter)
+        rule.onNodeWithText("Clear 2 history entries for uninstalled apps?").assertIsDisplayed()
+        rule.onNodeWithText("KEEP").assertIsFocused().invokeClick()
+        rule.waitForIdle()
+        assertEquals(3, history.value.size)
+        rule.onNodeWithText("CLEAR UNINSTALLED").invokeClick()
+        rule.onNodeWithText("CLEAR").invokeClick()
+        rule.waitForIdle()
+        assertEquals(listOf(3L), history.value.map { it.id })
+        rule.onAllNodesWithText("CLEAR UNINSTALLED").assertCountEquals(0)
+        rule.onNodeWithText("HISTORY").assertIsFocused()
+    }
+
+    @Test
+    fun clearUninstalledIsHiddenWhenOnlyTheQueueHasAMissingApp() {
+        val queue = listOf(QueueEntry(queued(1, "c.gone"), 0, Eta.None))
+        show { ActivityContent(queue, listOf(finished(2, "b.beta")), events, look, {}, {}, now, utc, installed = setOf("b.beta")) }
+        rule.onAllNodesWithText("CLEAR UNINSTALLED").assertCountEquals(0)
+    }
 }

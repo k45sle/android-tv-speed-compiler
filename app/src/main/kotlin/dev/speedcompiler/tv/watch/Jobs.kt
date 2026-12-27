@@ -62,7 +62,7 @@ private const val REFRESH_WINDOW_MILLIS = 7 * 24 * 60 * 60 * 1000L
 private const val REFRESH_EVERY_MILLIS = 30 * 60 * 1000L
 private const val REFRESH_PREFIX = "refresh:"
 private const val MAX_CONNECTION_TRIES = 5
-private val RETENTION_MILLIS = TimeUnit.DAYS.toMillis(90)
+private val EVENT_RETENTION_MILLIS = TimeUnit.DAYS.toMillis(90)
 
 private val Context.graph get() = (applicationContext as SpeedApp).graph
 
@@ -265,9 +265,7 @@ suspend fun restartOpenedGates(g: AppGraph, installed: Set<String> = g.packageSy
 
 /** Queues every auto-optimized app the TV no longer reports at `speed` or `speed-profile`. */
 suspend fun runVerify(g: AppGraph) {
-    val cutoff = g.clock.nowMillis() - RETENTION_MILLIS
-    g.database.events().pruneBefore(cutoff)
-    g.database.queue().pruneFinished(cutoff)
+    g.database.events().pruneBefore(g.clock.nowMillis() - EVENT_RETENTION_MILLIS) // finished jobs stay until the user deletes them
     val installed = g.packageSystem.installed().map { it.packageName }.toSet()
     for (app in g.database.watchedApps().list()) {
         if (!app.autoOptimize || app.packageName !in installed || g.packageSystem.isDebuggable(app.packageName)) continue

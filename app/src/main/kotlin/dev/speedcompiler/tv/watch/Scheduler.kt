@@ -68,7 +68,7 @@ fun etaFor(
 interface Scheduler {
     /** Active jobs (queued, waiting for the gate, running) in run order. */
     val queue: Flow<List<QueueEntry>>
-    /** Most recent finished jobs, newest first, so failures can be retried. */
+    /** Every finished job, newest first, so failures can be retried. */
     val history: Flow<List<QueueItem>>
     suspend fun watch(packageName: String)
     suspend fun unwatch(packageName: String)
@@ -77,5 +77,10 @@ interface Scheduler {
     /** "Optimize now": skips the gate and goes to the front. */
     suspend fun optimizeNow(packageName: String)
     suspend fun cancel(id: Long)
+    /** Queues a finished job again; does nothing when the app is no longer installed. */
     suspend fun retry(id: Long)
+    /** Removes one finished job from [history]; an active job is left alone. */
+    suspend fun deleteHistory(id: Long)
+    /** Removes the finished jobs of apps missing from [installed], the set the user was shown. */
+    suspend fun clearUninstalledHistory(installed: Set<String>)
 }

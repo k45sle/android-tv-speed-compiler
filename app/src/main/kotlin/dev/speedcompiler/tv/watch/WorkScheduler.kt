@@ -61,6 +61,8 @@ fun queueWithEta(
     }
 }
 
+private const val SQL_CHUNK = 500 // SQLite takes at most 999 bound values on Android 11
+
 /** Room holds the queue, WorkManager holds one unique job per package. Reads [graph] at call time so tests can swap parts. */
 class WorkScheduler(private val context: Context, private val graph: AppGraph) : Scheduler {
     private val queueDao get() = graph.database.queue()
@@ -148,9 +150,18 @@ class WorkScheduler(private val context: Context, private val graph: AppGraph) :
         val item = queueDao.get(id) ?: return
         if (item.state != QueueState.FAILED && item.state != QueueState.SKIPPED) return
         if (queueDao.activeFor(item.packageName) != null) return
+        if (graph.packageSystem.fingerprint(item.packageName) == null) return // uninstalled: the job could only be skipped
         resetConnectionTries(graph, item.packageName)
         // A new row, so the failed one stays in the history as a record.
         schedule(insert(item.packageName, item.source, item.runNow))
+    }
+
+    override suspend fun deleteHistory(id: Long) = lock.withLock { queueDao.deleteFinished(id) }
+
+    override suspend fun clearUninstalledHistory(installed: Set<String>) = lock.withLock {
+        // Asked again here: an app reinstalled since [installed] was read keeps its history.
+        val gone = queueDao.finishedPackages().filter { it !in installed && graph.packageSystem.fingerprint(it) == null }
+        gone.chunked(SQL_CHUNK).forEach { queueDao.deleteFinishedByPackages(it) }
     }
 
     private suspend fun insert(packageName: String, source: QueueSource, runNow: Boolean): QueueItem {

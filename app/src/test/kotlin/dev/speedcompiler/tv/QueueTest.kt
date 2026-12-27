@@ -124,4 +124,24 @@ class QueueTest {
         assertEquals(listOf("running", "now", "early", "late"), dao.active().first().map { it.packageName })
         db.close()
     }
+
+    @Test
+    fun daoDeletesOnlyFinishedRows() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val dao = db.queue()
+        suspend fun seed(pkg: String) = QueueState.entries.associateWith {
+            dao.insert(QueueItem(packageName = pkg, source = QueueSource.MANUAL, state = it, enqueuedAt = 1, finishedAt = 2))
+        }
+        val a = seed("a")
+        val b = seed("b")
+        a.values.forEach { dao.deleteFinished(it) }
+        val unfinished = setOf(QueueState.QUEUED, QueueState.WAITING_GATE, QueueState.RUNNING)
+        assertEquals(unfinished, a.filterValues { dao.get(it) != null }.keys)
+        assertEquals(b.keys, b.filterValues { dao.get(it) != null }.keys)
+        assertEquals(listOf("b"), dao.finishedPackages())
+        dao.deleteFinishedByPackages(listOf("b"))
+        assertEquals(unfinished, b.filterValues { dao.get(it) != null }.keys)
+        db.close()
+    }
 }

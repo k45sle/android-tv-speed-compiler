@@ -72,7 +72,7 @@ private suspend fun collect(g: AppGraph, version: String) = DiagnosticsInput(
     connection = g.connectionMonitor.state.first().name,
     watched = g.database.watchedApps().list(),
     queue = g.database.queue().active().first(), // not scheduler.queue: its gate probe can take 5 s while disconnected
-    history = g.scheduler.history.first(),
+    history = g.scheduler.history.first().take(50), // the history has no limit of its own
     events = g.database.events().recent(200).first(),
 )
 
