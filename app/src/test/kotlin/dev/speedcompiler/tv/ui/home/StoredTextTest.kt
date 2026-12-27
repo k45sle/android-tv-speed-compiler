@@ -13,20 +13,16 @@ import org.robolectric.annotation.ConscryptMode
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class StoredTextTest {
-    // Every literal the engine (OptimizerImpl, Engine, Jobs) can write, with sample dynamic parts.
+    // Literals the engine (OptimizerImpl, Engine, Jobs) can write that show unchanged, with sample dynamic parts.
     private val stored = listOf(
-        "Didn't finish: that is not a valid app name.",
-        "Didn't reset: that is not a valid app name.",
         "Didn't reset: the TV took too long.",
         "Didn't reset: the TV no longer trusts this app. Choose Fix connection in Settings.",
-        "Didn't reset: the TV has not allowed this app. Accept the debugging prompt on the TV.",
         "Didn't reset: lost the connection to the TV.",
         "Didn't reset: the TV refused.",
         "Didn't reset: the TV refused. It said: Failure [x]",
         "Didn't reset: not supported here.",
         "Reset done. The TV chooses how to run this app again.",
         "Didn't finish: the TV no longer trusts this app. Choose Fix connection in Settings.",
-        "Didn't finish: the TV has not allowed this app. Accept the debugging prompt on the TV.",
         "Didn't finish: lost the connection to the TV.",
         "Optimized (this TV doesn't report the result)",
         "Optimized (checked)",
@@ -86,7 +82,13 @@ class StoredTextTest {
                 "Didn't finish: the TV refused to optimize this app. $retry It said: Error: 100% bad",
             "Didn't finish: speed-profile, not speed." to "Didn't finish: the TV only partly optimized this app. $retry",
             "Didn't finish: unexpected error (IllegalStateException)." to "Didn't finish: something went wrong. Try again from the app.",
-            "The TV did not report this app's compiler filter." to "The TV did not report the result for this app.",
+            "The TV did not report this app's compiler filter." to "The TV didn't report the result for this app.",
+            "Didn't finish: that is not a valid app name." to "Didn't finish: that isn't a valid app name.",
+            "Didn't reset: that is not a valid app name." to "Didn't reset: that isn't a valid app name.",
+            "Didn't finish: the TV has not allowed this app. Accept the debugging prompt on the TV." to
+                "Didn't finish: the TV hasn't allowed this app. Accept the debugging prompt on the TV.",
+            "Didn't reset: the TV has not allowed this app. Accept the debugging prompt on the TV." to
+                "Didn't reset: the TV hasn't allowed this app. Accept the debugging prompt on the TV.",
         ).forEach { (stored, shown) -> assertEquals(shown, storedText(res, stored)) }
     }
 

@@ -106,7 +106,7 @@ class SetupFlowTest : ComposeTestBase() {
         shot("6_apps")
         press(Key.DirectionDown) // Continue (2 selected), below the list
         enter()
-        see("Alpha and 1 other will be optimized when nothing is playing. It takes a minute or two each.")
+        see("Alpha and 1 other will be optimized when nothing is playing. Each one takes a minute or two.")
         shot("7_done")
         enter() // Optimize now
         assertEquals(listOf("a.alpha", "c.gamma") to true, finished)
@@ -144,7 +144,7 @@ class SetupFlowTest : ComposeTestBase() {
         see("Setup is done.")
         restorer.emulateSavedInstanceStateRestore()
         rule.waitForIdle()
-        see("Alpha will be optimized when nothing is playing. It takes a minute or two each.")
+        see("Alpha will be optimized when nothing is playing. Each one takes a minute or two.")
         tick(); enter() // Optimize now, focused on entry
         assertEquals(listOf("a.alpha") to true, finished)
     }
@@ -369,7 +369,7 @@ class SetupFlowTest : ComposeTestBase() {
         allowStep()
         env.answer.complete(AdbFailure.NotAuthorized())
         tick()
-        rule.onAllNodesWithText("The TV did not allow this app.").assertCountEquals(1); shot("5_allow_denied")
+        rule.onAllNodesWithText("The TV didn't allow this app.").assertCountEquals(1); shot("5_allow_denied")
         assertEquals(1, env.calls.count { it == "connect" })
         enter() // Retry, focused
         tick()
@@ -382,10 +382,10 @@ class SetupFlowTest : ComposeTestBase() {
         allowStep()
         env.answer.complete(AdbFailure.Timeout())
         tick()
-        see("The TV did not answer in time."); shot("5_allow_timeout")
+        see("The TV didn't answer in time."); shot("5_allow_timeout")
         enter() // Retry
         tick()
-        rule.onNodeWithText("The TV did not answer in time.").assertDoesNotExist()
+        rule.onNodeWithText("The TV didn't answer in time.").assertDoesNotExist()
     }
 
     @Test
@@ -408,7 +408,7 @@ class SetupFlowTest : ComposeTestBase() {
         show { ReconnectScreen({ backs++ }, deps) }
         env.answer.complete(AdbFailure.NotAuthorized())
         tick()
-        see("The TV did not allow this app."); see("Try again")
+        see("The TV didn't allow this app."); see("Try again")
         assertEquals(0, backs)
     }
 
@@ -454,7 +454,7 @@ class SetupFlowTest : ComposeTestBase() {
         allowStep()
         env.answer.complete(AdbFailure.NotPaired())
         tick()
-        see("The TV does not trust this app yet."); see("Retry")
+        see("The TV doesn't trust this app yet."); see("Retry")
     }
 
     @Test
@@ -555,7 +555,7 @@ class SetupFlowTest : ComposeTestBase() {
         see("Allow this app.")
         monitor.flow.value = ConnectionState.Connecting; tick()
         monitor.flow.value = ConnectionState.Disconnected; tick()
-        rule.onNodeWithText("The TV did not allow this app.").assertDoesNotExist()
+        rule.onNodeWithText("The TV didn't allow this app.").assertDoesNotExist()
         rule.onNodeWithText("Retry").assertDoesNotExist()
         see("Connecting")
     }
@@ -578,7 +578,7 @@ class SetupFlowTest : ComposeTestBase() {
         see("Allow this app.")
         env.answer.complete(AdbFailure.NotAuthorized())
         tick()
-        see("The TV did not allow this app."); see("Retry")
+        see("The TV didn't allow this app."); see("Retry")
     }
 
     @Test

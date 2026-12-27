@@ -43,6 +43,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -76,12 +79,16 @@ fun ActivityScreen(onBack: () -> Unit) {
     val queue by queueFlow.collectAsState(emptyList())
     val history by historyFlow.collectAsState(emptyList())
     val events by eventsFlow.collectAsState(emptyList())
-    // Null until loaded: the rows show no badge before the answer is known.
-    val installed by produceState<Set<String>?>(null, graph) {
-        value = runCatching { withContext(Dispatchers.IO) { graph.packageSystem.installed().map { it.packageName }.toSet() } }.getOrNull()
+    // Null until loaded: the rows show no badge before the answer is known. Read again on every resume, because apps can come
+    // and go while this screen is in the background; the last answer stays up until the new one lands.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val installed by produceState<Set<String>?>(null, graph, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            runCatching { withContext(Dispatchers.IO) { graph.packageSystem.installed().map { it.packageName }.toSet() } }.onSuccess { value = it }
+        }
     }
     ActivityContent(
-        queue, history, events, rememberLook(),
+        queue, history, events, rememberLook(installed),
         onCancel = { id -> graph.appScope.launch { graph.scheduler.cancel(id) } },
         onRetry = { id -> graph.appScope.launch { graph.scheduler.retry(id) } },
         onBack = onBack,

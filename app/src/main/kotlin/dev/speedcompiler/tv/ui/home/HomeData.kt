@@ -23,11 +23,13 @@ import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -53,13 +55,17 @@ class AppLook(val label: String, val icon: ImageBitmap? = null, val banner: Imag
 @Composable
 fun rememberGraph(): AppGraph = LocalContext.current.let { c -> remember { (c.applicationContext as SpeedApp).graph } }
 
-/** Loads on Dispatchers.IO and caches for the screen's life. */
+/** Loads on Dispatchers.IO and caches for the screen's life. An app that shows up in [installed] later gets its name and art then. */
 @Composable
-fun rememberLook(): (String) -> AppLook {
+fun rememberLook(installed: Set<String>? = null): (String) -> AppLook {
     val context = LocalContext.current
     val cache = remember { mutableStateMapOf<String, AppLook>() }
     val pending = remember { HashSet<String>() }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(installed) {
+        cache.toMap().filter { (p, look) -> look.icon == null && installed != null && p in installed }.keys
+            .forEach { p -> cache[p] = withContext(Dispatchers.IO) { lookup(context, p) } }
+    }
     // Package name until the IO load lands, then the real label and art.
     return remember {
         { p ->

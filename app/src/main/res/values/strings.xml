@@ -33,7 +33,7 @@
     <string name="home_fix_wireless">Turn on Wireless debugging in Developer options on the TV.</string>
     <string name="home_fix_allow">Press Allow on the prompt on the TV.</string>
     <string name="home_fix_adb">Turn on ADB debugging in Developer options on the TV.</string>
-    <string name="home_fix_retry">The TV did not answer. Try again.</string>
+    <string name="home_fix_retry">The TV didn\'t answer. Try again.</string>
     <string name="home_optimized">Optimized</string>
     <string name="home_compiled">Optimized</string>
     <string name="home_didnt_finish">Didn\'t finish</string>
@@ -83,12 +83,12 @@
     <string name="activity_clear">Clear</string>
     <string name="activity_failure_reason">%1$s: %2$s</string>
     <string name="activity_no_output">No output recorded</string>
-    <string name="setup_reason_not_paired">The TV does not trust this app yet.</string>
+    <string name="setup_reason_not_paired">The TV doesn\'t trust this app yet.</string>
     <string name="setup_reason_debugging_off">Wireless debugging is off.</string>
     <string name="setup_reason_adb_off">ADB debugging is off, or the TV doesn\'t accept the connection on port 5555.</string>
-    <string name="setup_reason_not_allowed">The TV did not allow this app.</string>
-    <string name="setup_reason_timeout">The TV did not answer in time.</string>
-    <string name="setup_reason_could_not_connect">Could not connect.</string>
+    <string name="setup_reason_not_allowed">The TV didn\'t allow this app.</string>
+    <string name="setup_reason_timeout">The TV didn\'t answer in time.</string>
+    <string name="setup_reason_could_not_connect">Couldn\'t connect.</string>
     <string name="setup_intro_title">Optimize your apps ahead of time.</string>
     <string name="setup_intro_body">Android can fully optimize apps ahead of time. This app does it for the apps you pick and redoes it after each update. Results vary, and each app uses a little more storage.</string>
     <string name="setup_start">Start</string>
@@ -116,7 +116,7 @@
         <item quantity="one">%1$s and %2$d other</item>
         <item quantity="other">%1$s and %2$d others</item>
     </plurals>
-    <string name="setup_done_body">%1$s will be optimized when nothing is playing. It takes a minute or two each.</string>
+    <string name="setup_done_body">%1$s will be optimized when nothing is playing. Each one takes a minute or two.</string>
     <string name="setup_optimize_now">Optimize now</string>
     <plurals name="setup_continue">
         <item quantity="one">Continue (%1$d selected)</item>
@@ -126,9 +126,9 @@
     <string name="setup_help_settings_fire_tv">Open Settings, go to My Fire TV, then About. Press OK on your Fire TV\'s name (the first line) 7 times. A message says you are now a developer, and Developer options appears in My Fire TV.</string>
     <string name="setup_help_settings">Open Settings, go to System, then About. Find the line named Build and press OK on it 7 times. A message says you are now a developer.</string>
     <string name="setup_help_wireless">In Developer options, scroll to Wireless debugging and switch it on. If the TV asks about Wi-Fi, choose Allow.</string>
-    <string name="setup_help_pair">Keep the phone on the same Wi-Fi as the TV. If the QR will not scan, type the short address into the phone\'s browser. If the TV\'s pairing code times out, open Pair device with pairing code again.</string>
+    <string name="setup_help_pair">Keep the phone on the same Wi-Fi as the TV. If the QR code won\'t scan, type the short address into the phone\'s browser. If the TV\'s pairing code times out, open Pair device with pairing code again.</string>
     <string name="setup_help_allow">Choose Always allow from this computer on the TV\'s prompt, then OK. If no prompt appears, switch Wireless debugging off and on again.</string>
-    <string name="setup_help_adb">In Developer options, find ADB debugging (or USB debugging) and switch it on. Speed Compile connects to it on this TV, so no pairing code is needed. If your TV has Wireless debugging after all, go back and use that.</string>
+    <string name="setup_help_adb">In Developer options, find ADB debugging (or USB debugging) and switch it on. Speed Compile connects to it on this TV, so no pairing code is needed. If your TV does have Wireless debugging, go back and use that.</string>
     <string name="setup_help_allow_adb">Choose Always allow from this computer on the TV\'s prompt, then OK. If no prompt appears, switch ADB debugging off and on again.</string>
     <string name="setup_qr_help">QR code for the help page</string>
     <string name="setup_qr_pair">QR code for the pairing page</string>
@@ -250,7 +250,7 @@
     <!-- settings + help + nav -->
     <string name="settings_version">Version %1$s</string>
     <string name="settings_auto_title">Auto-optimize</string>
-    <string name="settings_auto_subtitle">Off means no automatic jobs; you can still optimize an app by hand</string>
+    <string name="settings_auto_subtitle">Off means no automatic jobs. You can still optimize an app yourself</string>
     <string name="settings_heading_when">When to optimize</string>
     <string name="settings_heading_appearance">Appearance</string>
     <string name="settings_heading_connection">Connection</string>
@@ -277,7 +277,7 @@
         <item quantity="other">Custom accent hue, %1$d degrees</item>
     </plurals>
     <string name="settings_keep_trusting_title">Keep this TV trusting the app</string>
-    <string name="settings_keep_trusting_subtitle">Stops the TV asking to allow debugging again. If off, you may need to approve the app again later</string>
+    <string name="settings_keep_trusting_subtitle">Stops the TV from asking to allow debugging again. If off, you may need to approve the app again later</string>
     <string name="settings_keep_wifi_title">Keep Wireless debugging on</string>
     <string name="settings_keep_adb_title">Keep ADB debugging on</string>
     <string name="settings_keep_adb_off_body">Automatic optimizing after updates and Watch can\'t work while ADB debugging is off.</string>
@@ -298,24 +298,24 @@
     <string name="help_wireless_body">Turn it on in Developer options on the TV, then reconnect.</string>
     <string name="help_waiting_title">The TV is waiting for you</string>
     <string name="help_waiting_body">Press Allow on the prompt on the TV, then reconnect.</string>
-    <string name="help_no_answer_title">The TV did not answer</string>
-    <string name="help_no_answer_body">Wireless debugging may have switched off. Reconnect, and if that fails turn it on again in Developer options.</string>
-    <string name="help_not_finished_title">Optimizing did not finish</string>
+    <string name="help_no_answer_title">The TV didn\'t answer</string>
+    <string name="help_no_answer_body">Wireless debugging may have switched off. Reconnect. If that fails, turn it on again in Developer options.</string>
+    <string name="help_not_finished_title">Optimizing didn\'t finish</string>
     <string name="help_not_finished_body">The TV stopped or refused the job. Try again when the TV is idle.</string>
     <string name="help_not_checked_title">Optimized, but not checked</string>
-    <string name="help_not_checked_body">This TV does not report the result. The app may still start faster.</string>
+    <string name="help_not_checked_body">This TV doesn\'t report the result. The app may still start faster.</string>
     <string name="help_changes_title">What optimizing changes</string>
-    <string name="help_changes_body">It uses more storage. The first launch after an app update is slower again until the app is optimized again. Results vary by app and TV.</string>
+    <string name="help_changes_body">It uses more storage. After an app updates, its first launch is slower until the app is optimized again. Results vary by app and TV.</string>
     <string name="help_undo_title">How to undo it</string>
-    <string name="help_undo_body">Open the app in Apps and choose Reset. The app also stops being watched. Uninstalling Speed Compile does not undo it.</string>
-    <string name="help_pairing_title">The pairing code did not work</string>
+    <string name="help_undo_body">Open the app in Apps and choose Reset. The app also stops being watched. Uninstalling Speed Compile doesn\'t undo it.</string>
+    <string name="help_pairing_title">The pairing code didn\'t work</string>
     <string name="help_pairing_body">Pairing codes expire. Get a new code on the TV and type all 6 digits.</string>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_send_title">Send a report</string>
     <string name="diag_send_body">Settings, queue and recent events. It has no keys, codes or addresses.</string>
     <string name="diag_preparing">Preparing…</string>
     <string name="diag_share_diagnostics">Share diagnostics</string>
-    <string name="diag_share_failed">Sharing did not work on this TV. Use the QR code.</string>
+    <string name="diag_share_failed">Sharing didn\'t work on this TV. Use the QR code.</string>
     <string name="diag_share">Share</string>
     <string name="diag_download_desc">Show QR code to download on a phone</string>
     <string name="diag_download_phone">Download on phone</string>
@@ -345,11 +345,11 @@
     <string name="web_pair_no_port">Pairing port not found. Enter the port shown on the TV and press Pair.</string>
     <string name="web_pair_failed">Pairing failed. Check the code on the TV and try again.</string>
     <string name="web_pair_done">Paired. Close this page.</string>
-    <string name="stored_finish_invalid_app">Didn\'t finish: that is not a valid app name.</string>
-    <string name="stored_reset_invalid_app">Didn\'t reset: that is not a valid app name.</string>
+    <string name="stored_finish_invalid_app">Didn\'t finish: that isn\'t a valid app name.</string>
+    <string name="stored_reset_invalid_app">Didn\'t reset: that isn\'t a valid app name.</string>
     <string name="stored_reset_too_long">Didn\'t reset: the TV took too long.</string>
     <string name="stored_reset_not_paired">Didn\'t reset: the TV no longer trusts this app. Choose Fix connection in Settings.</string>
-    <string name="stored_reset_not_allowed">Didn\'t reset: the TV has not allowed this app. Accept the debugging prompt on the TV.</string>
+    <string name="stored_reset_not_allowed">Didn\'t reset: the TV hasn\'t allowed this app. Accept the debugging prompt on the TV.</string>
     <string name="stored_reset_lost">Didn\'t reset: lost the connection to the TV.</string>
     <string name="stored_reset_refused">Didn\'t reset: the TV refused.</string>
     <string name="stored_reset_refused_said">Didn\'t reset: the TV refused. It said: %1$s</string>
@@ -357,18 +357,18 @@
     <string name="stored_reset_done">Reset done. The TV chooses how to run this app again.</string>
     <string name="stored_finish_timeout">Didn\'t finish: the TV took too long. Try again when nothing is playing.</string>
     <string name="stored_finish_not_paired">Didn\'t finish: the TV no longer trusts this app. Choose Fix connection in Settings.</string>
-    <string name="stored_finish_not_allowed">Didn\'t finish: the TV has not allowed this app. Accept the debugging prompt on the TV.</string>
+    <string name="stored_finish_not_allowed">Didn\'t finish: the TV hasn\'t allowed this app. Accept the debugging prompt on the TV.</string>
     <string name="stored_finish_lost">Didn\'t finish: lost the connection to the TV.</string>
     <string name="stored_finish_refused">Didn\'t finish: the TV refused to optimize this app. Try again when the TV is idle.</string>
     <string name="stored_finish_refused_said">Didn\'t finish: the TV refused to optimize this app. Try again when the TV is idle. It said: %1$s</string>
     <string name="stored_finish_not_speed">Didn\'t finish: the TV only partly optimized this app. Try again when the TV is idle.</string>
     <string name="stored_finish_unexpected">Didn\'t finish: something went wrong. Try again from the app.</string>
     <string name="stored_optimized_unverified">Optimized (this TV doesn\'t report the result)</string>
-    <string name="stored_no_profile">Waiting for you to use the app for about a minute. This finishes on its own afterwards.</string>
+    <string name="stored_no_profile">Waiting for you to use the app for about a minute. After that, it finishes on its own.</string>
     <string name="stored_refreshed">Asked the TV to refresh this app\'s compiled code.</string>
     <string name="stored_recompiled_start">It was still compiling code as it started, so the TV was asked to compile what you used.</string>
     <string name="stored_optimized_checked">Optimized (checked)</string>
-    <string name="stored_verify_unknown">The TV did not report the result for this app.</string>
+    <string name="stored_verify_unknown">The TV didn\'t report the result for this app.</string>
     <string name="stored_not_installed">Not installed</string>
     <string name="stored_debug_build">Didn\'t finish: this is a debug build, and Android never compiles debug builds ahead of time.</string>
     <!-- review fixes -->
@@ -392,9 +392,9 @@
     <string name="advice_smoother_button">Smoother mode</string>
     <string name="advice_measuring">Checking how smoothly it runs. Use it a little longer.</string>
     <string name="advice_mostly_smooth">Mostly smooth, with some stutter (%1$d%% of frames).</string>
-    <string name="advice_slow_by_itself_smoother">Slow by itself. Compiling can\'t fix it. Smoother mode didn\'t help; switching back saves storage and starts faster.</string>
+    <string name="advice_slow_by_itself_smoother">Slow by itself. Compiling can\'t fix it. Smoother mode didn\'t help. Switch back to save storage and start faster.</string>
     <string name="advice_drawing_bound">Stutters while drawing the screen (%1$d%% of frames). Compiling can\'t change that.</string>
-    <string name="advice_drawing_bound_smoother">Stutters while drawing the screen (%1$d%% of frames). Compiling can\'t change that, so Smoother mode can\'t either; switching back saves storage and starts faster.</string>
+    <string name="advice_drawing_bound_smoother">Stutters while drawing the screen (%1$d%% of frames). Compiling can\'t change that, and neither can Smoother mode. Switch back to save storage and start faster.</string>
     <string name="advice_normal_button">Back to normal mode</string>
     <!-- ADB debugging mode: whether the TV saved Always allow. -->
     <string name="home_key_not_saved">The TV didn\'t save Always allow, so it will ask again after a restart.</string>
@@ -409,16 +409,16 @@
     <string name="keyhelp_not_saved">You chose Always allow, but this TV didn\'t save it. After a full restart the app can\'t reconnect until you allow it again.</string>
     <string name="keyhelp_forgotten">This TV saved Always allow, then stopped accepting the app, usually after a restart.</string>
     <string name="keyhelp_saved_again">Saved again. The TV forgot Speed Compile once at a restart. If it asks again after the next full restart, this TV can\'t keep Always allow.</string>
-    <string name="keyhelp_forgets_at_restart">This TV forgot Speed Compile at two full restarts in a row, although it had saved Always allow. That\'s the TV, not the app: after each full restart, open Speed Compile and choose Fix connection, then allow it. Standby doesn\'t need this.</string>
+    <string name="keyhelp_forgets_at_restart">This TV forgot Speed Compile at two full restarts in a row, even though it had saved Always allow. The TV itself causes this. After each full restart, open Speed Compile, choose Fix connection and allow it. Standby doesn\'t need this.</string>
     <string name="keyhelp_not_let_in">The TV didn\'t let Speed Compile in. Choose Allow again, then answer on the TV.</string>
     <string name="keyhelp_step_revoke">In Developer options, choose Revoke USB debugging authorizations, then OK. Other apps and computers you allowed will ask once more.</string>
     <string name="keyhelp_step_allow_tick">Come back here and choose Allow again. On the TV, tick Always allow from this computer, then choose Allow.</string>
     <string name="keyhelp_step_allow_again">Choose Allow again.</string>
     <string name="keyhelp_step_tick">On the TV, tick Always allow from this computer, then choose Allow.</string>
-    <string name="keyhelp_if_not_saved">Still not saved? Then this TV can\'t remember the app: after each full restart, choose Fix connection and allow it. Standby doesn\'t need this.</string>
-    <string name="keyhelp_if_forgotten">Forgotten again after a restart? Then this TV can\'t remember the app: after each full restart, choose Fix connection and allow it. Standby doesn\'t need this.</string>
+    <string name="keyhelp_if_not_saved">Still not saved? Then this TV can\'t remember the app. After each full restart, choose Fix connection and allow it. Standby doesn\'t need this.</string>
+    <string name="keyhelp_if_forgotten">Forgotten again after a restart? Then this TV can\'t remember the app. After each full restart, choose Fix connection and allow it. Standby doesn\'t need this.</string>
     <string name="keyhelp_allow_again">Allow again</string>
     <string name="keyhelp_checking">Checking with the TV</string>
     <string name="help_restart_title">Asked to allow debugging again after a restart</string>
-    <string name="help_restart_body">In ADB debugging mode some TVs don\'t keep Always allow. Home says so, and How to fix shows the steps: usually Revoke USB debugging authorizations in Developer options, then allow the app again with Always allow ticked.</string>
+    <string name="help_restart_body">In ADB debugging mode some TVs don\'t keep Always allow. If yours doesn\'t, Home says so and How to fix shows the steps. Usually you choose Revoke USB debugging authorizations in Developer options, then allow the app again with Always allow ticked.</string>
 </resources>

@@ -1,6 +1,16 @@
 package dev.speedcompiler.tv.ui.home
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import androidx.lifecycle.Lifecycle
+import dev.speedcompiler.tv.SpeedApp
+import dev.speedcompiler.tv.engine.InstalledPackage
+import dev.speedcompiler.tv.engine.PackageSystem
+import dev.speedcompiler.tv.watch.Scheduler
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.robolectric.Shadows.shadowOf
 import androidx.test.core.app.ApplicationProvider
 import dev.speedcompiler.tv.ComposeTestBase
 import androidx.compose.runtime.Composable
@@ -431,6 +441,47 @@ class HomeActivityTest : ComposeTestBase() {
         assertEquals(listOf(1L), cancelled)
         everyClickableIsLabelled()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/activity_uninstalled.png")
+    }
+
+    /** An app is removed and later put back while Activity stays open behind another app. */
+    @Test
+    fun comingBackToActivityReadsTheInstalledAppsAgain() {
+        val app = ApplicationProvider.getApplicationContext<Context>() as SpeedApp
+        val graph = app.graph
+        val oldSystem = graph.packageSystem
+        val oldScheduler = graph.scheduler
+        val installed = AtomicReference(setOf("a.alpha"))
+        graph.packageSystem = object : PackageSystem by oldSystem {
+            override fun installed() = installed.get().map { InstalledPackage(it, "1") }
+        }
+        graph.scheduler = object : Scheduler by oldScheduler {
+            override val queue = MutableStateFlow(emptyList<QueueEntry>())
+            override val history = MutableStateFlow(listOf(finished(3, "a.alpha")))
+        }
+        fun badges() = rule.onAllNodesWithText("UNINSTALLED", useUnmergedTree = true).fetchSemanticsNodes().size
+        fun comeBackWith(packages: Set<String>) {
+            rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+            installed.set(packages)
+            rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        }
+        try {
+            show { ActivityScreen {} }
+            rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Retry a.alpha").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(0, badges())
+            comeBackWith(setOf("b.beta"))
+            rule.waitUntil(5_000) { badges() == 1 }
+            rule.onAllNodesWithContentDescription("Retry a.alpha").assertCountEquals(0)
+            // Installed again, now known to PackageManager: the mark goes and the row gets the app's name.
+            shadowOf(app.packageManager).installPackage(PackageInfo().apply {
+                packageName = "a.alpha"
+                applicationInfo = ApplicationInfo().apply { packageName = "a.alpha"; nonLocalizedLabel = "Alpha" }
+            })
+            comeBackWith(setOf("a.alpha"))
+            rule.waitUntil(5_000) { badges() == 0 && rule.onAllNodesWithContentDescription("Retry Alpha").fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            graph.packageSystem = oldSystem
+            graph.scheduler = oldScheduler
+        }
     }
 
     @Test

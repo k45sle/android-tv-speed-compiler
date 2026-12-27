@@ -176,7 +176,7 @@ class AdviceTest : ComposeTestBase() {
     @Test fun detailSaysDrawingBoundInSmootherModeAndOffersBackToNormal() {
         show(w = ok.copy(useSpeed = true), stats = listOf(caused("speed", 4000, 35, 180, 1200)))
         rule.onNodeWithText(
-            "Stutters while drawing the screen (35% of frames). Compiling can't change that, so Smoother mode can't either; switching back saves storage and starts faster.",
+            "Stutters while drawing the screen (35% of frames). Compiling can't change that, and neither can Smoother mode. Switch back to save storage and start faster.",
         ).assertExists()
         rule.onNodeWithText("Back to normal mode", ignoreCase = true).assertExists()
     }
@@ -188,7 +188,7 @@ class AdviceTest : ComposeTestBase() {
         rule.setContent {
             SpeedTheme { AppDetailContent(app, w.value, ok.lastOptimizedAt, null, 10, ZoneOffset.UTC, {}, {}, {}, stats = stats, onSmoother = { calls = calls + it; w.value = w.value.copy(useSpeed = false) }) }
         }
-        rule.onNodeWithText("Slow by itself. Compiling can't fix it. Smoother mode didn't help; switching back saves storage and starts faster.").assertExists()
+        rule.onNodeWithText("Slow by itself. Compiling can't fix it. Smoother mode didn't help. Switch back to save storage and start faster.").assertExists()
         rule.onNodeWithText("Back to normal mode", ignoreCase = true).requestFocus().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertEquals(listOf(false), calls)

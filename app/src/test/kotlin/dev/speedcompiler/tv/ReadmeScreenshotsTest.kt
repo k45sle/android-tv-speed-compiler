@@ -238,13 +238,19 @@ class ReadmeScreenshotsTest : ComposeTestBase() {
             q(5, "com.example.streambox", QueueState.DONE).copy(startedAt = nowMs - 22 * min, finishedAt = nowMs - 20 * min),
             q(4, "com.example.weather", QueueState.FAILED).copy(startedAt = nowMs - 95 * min, finishedAt = nowMs - 94 * min, failureReason = "Connection lost"),
             q(3, "com.example.retroarcade", QueueState.DONE).copy(startedAt = nowMs - 183 * min, finishedAt = nowMs - 180 * min),
+            q(2, "com.example.musichub", QueueState.DONE).copy(startedAt = nowMs - 26 * 60 * min - 2 * min, finishedAt = nowMs - 26 * 60 * min),
         )
         val s = homeState()
-        ActivityContent(s.queue, history, s.events, ::look, {}, {}, now, utc)
+        // One queued app leaves room for the history. Retro Arcade was uninstalled, so it has the badge and Clear uninstalled shows.
+        ActivityContent(s.queue.take(1), history, s.events, { p -> look(p).let { if (p == GONE) AppLook(it.label) else it } }, {}, {}, now, utc, installed = demo.map { it.pkg }.toSet() - GONE)
     }
 
-    @Test fun activityDark() = shoot("activity-dark", true) { ActivityShot() }
-    @Test fun activityLight() = shoot("activity-light", false) { ActivityShot() }
+    // Scrolled to the bottom so the finished jobs show, with Delete, Retry and the Uninstalled badge.
+    private val toHistory: () -> Unit = {
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5_000f) }; rule.mainClock.advanceTimeBy(300)
+    }
+    @Test fun activityDark() = shoot("activity-dark", true, toHistory) { ActivityShot() }
+    @Test fun activityLight() = shoot("activity-light", false, toHistory) { ActivityShot() }
 
     private fun nuvioWorking() = WorkingState("Nuvio", banner(demo[2]).asImageBitmap(), JobView.Running, 72_000, 120_000)
 
@@ -557,6 +563,7 @@ class ReadmeScreenshotsTest : ComposeTestBase() {
 
     private companion object {
         const val NUVIO = "com.nuvio.tv"
+        const val GONE = "com.example.retroarcade"
         const val PAIR_URL = "http://192.0.2.10:41237/3f9c2a7be15d4086c4e1a9b2d7f05c63"
         @JvmStatic @BeforeClass fun mediaOnly() = assumeTrue(System.getProperty("media") != null)
     }

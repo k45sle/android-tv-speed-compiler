@@ -25,11 +25,11 @@ class HelpScreenTest : ComposeTestBase() {
         val went = mutableListOf<String>()
         rule.setContent { SpeedTheme { HelpContent(go = { went += it }) } }
         rule.onNodeWithText("The TV forgot this app").assertIsDisplayed()
-        rule.onNodeWithText("The pairing code did not work").assertIsDisplayed()
+        rule.onNodeWithText("The pairing code didn't work").assertIsDisplayed()
         rule.onAllNodesWithText("Fix connection", ignoreCase = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(Routes.QuickRepair), went)
         rule.onAllNodes(hasContentDescription("Fix connection"))[0].assertIsDisplayed()
-        rule.onNodeWithText("Wireless debugging may have switched off. Reconnect, and if that fails turn it on again in Developer options.").assertIsDisplayed()
+        rule.onNodeWithText("Wireless debugging may have switched off. Reconnect. If that fails, turn it on again in Developer options.").assertIsDisplayed()
     }
 
     @Test fun explainsWhatSpeedCompileChangesAndHowToUndoIt() {

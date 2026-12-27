@@ -88,7 +88,7 @@ class KeyHelpTest : ComposeTestBase() {
     fun forgetsAtRestartSaysWhatToDo() {
         check.value = KeyCheck.ForgetsAtRestart
         show()
-        rule.onNodeWithText("after each full restart, open Speed Compile and choose Fix connection", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("After each full restart, open Speed Compile, choose Fix connection", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Open Developer options", ignoreCase = true).assertDoesNotExist()
     }
 
