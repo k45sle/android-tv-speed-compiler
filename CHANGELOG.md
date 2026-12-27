@@ -4,7 +4,7 @@ What changed in each version of Speed Compile, in plain words. Newest first.
 
 Speed Compile prepares the code of the apps you pick ahead of time. This is called compiling, and it can make an app open and scroll more smoothly.
 
-## Unreleased
+## 1.2.0 (27 December 2026)
 
 - Activity keeps every finished job until you delete it. Before, it showed only the last 50 and dropped jobs older than 90 days.
 - Activity marks apps that are no longer on the TV as Uninstalled and doesn't offer Retry for them. If you install the app again, the mark goes away. App detail no longer offers Reset for an uninstalled app.
