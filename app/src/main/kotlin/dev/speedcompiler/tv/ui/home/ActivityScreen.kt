@@ -29,8 +29,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -206,9 +209,14 @@ fun ActivityContent(
             )
         }
         item {
+            val clearFocused = remember { mutableStateOf(false) }
+            FocusHandoff(uninstalledCount > 0, clearFocused) {
+                val first = history.firstOrNull()?.let { focusOf(it.id) } ?: historyHeader
+                if (!runCatching { first.requestFocus() }.getOrDefault(false)) runCatching { historyHeader.requestFocus() }
+            }
             Row(Modifier.fillMaxWidth().padding(top = Space.x2, end = Space.x2), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 PixelText(stringResource(R.string.activity_history), Modifier.focusRequester(historyHeader).focusFx(1f, RowRadius), sc.accent, 36.sp)
-                if (uninstalledCount > 0) Button({ confirmClear = true }, secondary = true) { Text(stringResource(R.string.activity_clear_uninstalled).upper()) }
+                if (uninstalledCount > 0) Button({ confirmClear = true }, Modifier.onFocusChanged { clearFocused.value = it.isFocused }, secondary = true) { Text(stringResource(R.string.activity_clear_uninstalled).upper()) }
             }
         }
         if (history.isEmpty()) item { Text(stringResource(R.string.activity_nothing_run), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -221,6 +229,12 @@ fun ActivityContent(
             val gone = gone(h.packageName)
             val goneText = if (gone) stringResource(R.string.activity_uninstalled) else null
             val focus = focusOf(h.id)
+            // No Retry while the app is queued again or uninstalled.
+            val canRetry = h.state == QueueState.FAILED && h.id in newest && !gone && queue.none { it.item.packageName == h.packageName }
+            val retryFocused = remember { mutableStateOf(false) }
+            val deleteFocus = remember { FocusRequester() }
+            // After a press on Retry, refocus already sends focus to the row.
+            FocusHandoff(canRetry, retryFocused) { if (refocus == null) runCatching { deleteFocus.requestFocus() } }
             Column {
               // Retry and Delete sit beside the focusable row, not inside it: inside, RIGHT never reached them and OK only toggled the details.
               Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -246,9 +260,9 @@ fun ActivityContent(
                         else -> Tone.Neutral
                     }))
                 }
-                // No Retry while the app is queued again or uninstalled. Once queued, focus moves back to this row, which stays as the record of the failure.
-                if (h.state == QueueState.FAILED && h.id in newest && !gone && queue.none { it.item.packageName == h.packageName }) Button({ refocus = focus; onRetry(h.id) }, Modifier.padding(end = Space.x2).semantics { contentDescription = retryDesc }) { Text(stringResource(R.string.common_retry).upper()) }
-                Button({ delete(h.id) }, Modifier.padding(end = Space.x2).semantics { contentDescription = deleteDesc }, secondary = true) { Text(stringResource(R.string.activity_delete).upper()) }
+                // Once queued, focus moves back to this row, which stays as the record of the failure.
+                if (canRetry) Button({ refocus = focus; onRetry(h.id) }, Modifier.padding(end = Space.x2).onFocusChanged { retryFocused.value = it.isFocused }.semantics { contentDescription = retryDesc }) { Text(stringResource(R.string.common_retry).upper()) }
+                Button({ delete(h.id) }, Modifier.padding(end = Space.x2).focusRequester(deleteFocus).semantics { contentDescription = deleteDesc }, secondary = true) { Text(stringResource(R.string.activity_delete).upper()) }
               }
                 if (open == h.id) {
                     val from = h.startedAt ?: h.enqueuedAt
@@ -262,6 +276,17 @@ fun ActivityContent(
         }
       }
     }
+}
+
+/**
+ * Runs [moveFocus] when a button that holds focus stops being [shown], for example because its app was uninstalled while
+ * the screen was in the background. Otherwise focus jumps to the first control on the screen, BACK.
+ */
+@Composable
+private fun FocusHandoff(shown: Boolean, focused: MutableState<Boolean>, moveFocus: () -> Unit) {
+    // Read while composing: the button is still there, and removing it clears [focused].
+    val lost = !shown && focused.value
+    SideEffect { if (lost) { focused.value = false; moveFocus() } }
 }
 
 /** An uninstalled app has no icon left; an empty slot keeps its label in line with the others. */

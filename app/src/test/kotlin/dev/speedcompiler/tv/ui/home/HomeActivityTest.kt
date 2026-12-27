@@ -443,46 +443,126 @@ class HomeActivityTest : ComposeTestBase() {
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/activity_uninstalled.png")
     }
 
-    /** An app is removed and later put back while Activity stays open behind another app. */
-    @Test
-    fun comingBackToActivityReadsTheInstalledAppsAgain() {
-        val app = ApplicationProvider.getApplicationContext<Context>() as SpeedApp
-        val graph = app.graph
+    /**
+     * The real ActivityScreen over [history], in keyboard mode as on a TV. [body] gets a function that stops the screen,
+     * changes which apps are installed, and comes back to it.
+     */
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun realActivity(history: List<QueueItem>, installedAtStart: Set<String>, body: (comeBackWith: (Set<String>) -> Unit) -> Unit) {
+        val graph = (ApplicationProvider.getApplicationContext<Context>() as SpeedApp).graph
         val oldSystem = graph.packageSystem
         val oldScheduler = graph.scheduler
-        val installed = AtomicReference(setOf("a.alpha"))
+        val installed = AtomicReference(installedAtStart)
         graph.packageSystem = object : PackageSystem by oldSystem {
             override fun installed() = installed.get().map { InstalledPackage(it, "1") }
         }
         graph.scheduler = object : Scheduler by oldScheduler {
             override val queue = MutableStateFlow(emptyList<QueueEntry>())
-            override val history = MutableStateFlow(listOf(finished(3, "a.alpha")))
-        }
-        fun badges() = rule.onAllNodesWithText("UNINSTALLED", useUnmergedTree = true).fetchSemanticsNodes().size
-        fun comeBackWith(packages: Set<String>) {
-            rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-            installed.set(packages)
-            rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            override val history = MutableStateFlow(history)
         }
         try {
-            show { ActivityScreen {} }
-            rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Retry a.alpha").fetchSemanticsNodes().isNotEmpty() }
-            assertEquals(0, badges())
-            comeBackWith(setOf("b.beta"))
-            rule.waitUntil(5_000) { badges() == 1 }
-            rule.onAllNodesWithContentDescription("Retry a.alpha").assertCountEquals(0)
-            // Installed again, now known to PackageManager: the mark goes and the row gets the app's name.
-            shadowOf(app.packageManager).installPackage(PackageInfo().apply {
-                packageName = "a.alpha"
-                applicationInfo = ApplicationInfo().apply { packageName = "a.alpha"; nonLocalizedLabel = "Alpha" }
-            })
-            comeBackWith(setOf("a.alpha"))
-            rule.waitUntil(5_000) { badges() == 0 && rule.onAllNodesWithContentDescription("Retry Alpha").fetchSemanticsNodes().isNotEmpty() }
+            show {
+                val input = androidx.compose.ui.platform.LocalInputModeManager.current
+                androidx.compose.runtime.SideEffect { input.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }
+                ActivityScreen {}
+            }
+            body { packages ->
+                rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+                installed.set(packages)
+                rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            }
         } finally {
             graph.packageSystem = oldSystem
             graph.scheduler = oldScheduler
         }
     }
+
+    private fun badges() = rule.onAllNodesWithText("UNINSTALLED", useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun shown(desc: String) = rule.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().isNotEmpty()
+
+    /** An app is removed and later put back while Activity stays open behind another app. */
+    @Test
+    fun comingBackToActivityReadsTheInstalledAppsAgain() = realActivity(listOf(finished(3, "a.alpha")), setOf("a.alpha")) { comeBackWith ->
+        rule.waitUntil(5_000) { shown("Retry a.alpha") }
+        assertEquals(0, badges())
+        comeBackWith(setOf("b.beta"))
+        rule.waitUntil(5_000) { badges() == 1 }
+        rule.onAllNodesWithContentDescription("Retry a.alpha").assertCountEquals(0)
+        // Installed again, now known to PackageManager: the mark goes and the row gets the app's name.
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager).installPackage(PackageInfo().apply {
+            packageName = "a.alpha"
+            applicationInfo = ApplicationInfo().apply { packageName = "a.alpha"; nonLocalizedLabel = "Alpha" }
+        })
+        comeBackWith(setOf("a.alpha"))
+        rule.waitUntil(5_000) { badges() == 0 && shown("Retry Alpha") }
+    }
+
+    @Test
+    fun retryGoneOnResumeMovesFocusToDeleteOnTheSameRow() =
+        realActivity(listOf(finished(3, "b.beta"), finished(2, "a.alpha"), finished(1, "c.gamma")), setOf("a.alpha", "b.beta", "c.gamma")) { comeBackWith ->
+            rule.waitUntil(5_000) { shown("Retry a.alpha") }
+            rule.onNodeWithContentDescription("Retry a.alpha").requestFocus()
+            rule.waitForIdle()
+            rule.onNodeWithContentDescription("Retry a.alpha").assertIsFocused()
+            comeBackWith(setOf("b.beta", "c.gamma"))
+            rule.waitUntil(5_000) { badges() == 1 }
+            rule.waitForIdle()
+            rule.onAllNodesWithContentDescription("Retry a.alpha").assertCountEquals(0)
+            rule.onNodeWithContentDescription("Delete a.alpha, ${clockText(120_000, ZoneId.systemDefault())}").assertIsFocused()
+            // The D-pad goes on from there.
+            press(Key.DirectionLeft)
+            rule.onNodeWithContentDescription("a.alpha, Failed, Uninstalled, ${clockText(120_000, ZoneId.systemDefault())}, Connection lost").assertIsFocused()
+        }
+
+    @Test
+    fun clearUninstalledGoneOnResumeMovesFocusToTheFirstHistoryRow() =
+        realActivity(listOf(finished(3, "b.beta"), finished(2, "a.alpha")), setOf("b.beta")) { comeBackWith ->
+            rule.waitUntil(5_000) { badges() == 1 }
+            rule.onNodeWithText("CLEAR UNINSTALLED").requestFocus()
+            rule.waitForIdle()
+            rule.onNodeWithText("CLEAR UNINSTALLED").assertIsFocused()
+            comeBackWith(setOf("a.alpha", "b.beta"))
+            rule.waitUntil(5_000) { badges() == 0 }
+            rule.waitForIdle()
+            rule.onAllNodesWithText("CLEAR UNINSTALLED").assertCountEquals(0)
+            val first = "b.beta, Failed, ${clockText(180_000, ZoneId.systemDefault())}, Connection lost"
+            rule.onNodeWithContentDescription(first).assertIsFocused()
+            press(Key.DirectionDown)
+            rule.onNodeWithContentDescription("a.alpha, Failed, ${clockText(120_000, ZoneId.systemDefault())}, Connection lost").assertIsFocused()
+        }
+
+    /** Left with the Clear dialog open: the dialog and the button under it both go. */
+    @Test
+    fun clearDialogGoneOnResumeMovesFocusToTheFirstHistoryRow() =
+        realActivity(listOf(finished(3, "b.beta"), finished(2, "a.alpha")), setOf("b.beta")) { comeBackWith ->
+            rule.waitUntil(5_000) { badges() == 1 }
+            rule.onNodeWithText("CLEAR UNINSTALLED").requestFocus()
+            rule.waitForIdle()
+            press(Key.DirectionCenter)
+            rule.onNodeWithText("KEEP").assertIsFocused()
+            comeBackWith(setOf("a.alpha", "b.beta"))
+            rule.waitUntil(5_000) { badges() == 0 }
+            rule.waitForIdle()
+            rule.onNodeWithText("KEEP").assertDoesNotExist()
+            rule.onNodeWithContentDescription("b.beta, Failed, ${clockText(180_000, ZoneId.systemDefault())}, Connection lost").assertIsFocused()
+        }
+
+    /** Focus that was somewhere else stays there when Retry and Clear uninstalled change on resume. */
+    @Test
+    fun buttonsChangingOnResumeLeaveOtherFocusAlone() =
+        realActivity(listOf(finished(3, "b.beta"), finished(2, "a.alpha")), setOf("a.alpha", "b.beta")) { comeBackWith ->
+            rule.waitUntil(5_000) { shown("Retry a.alpha") }
+            rule.onNodeWithContentDescription("Retry b.beta").requestFocus()
+            rule.waitForIdle()
+            comeBackWith(setOf("b.beta"))
+            rule.waitUntil(5_000) { badges() == 1 }
+            rule.waitForIdle()
+            rule.onNodeWithContentDescription("Retry b.beta").assertIsFocused()
+            comeBackWith(setOf("a.alpha", "b.beta"))
+            rule.waitUntil(5_000) { badges() == 0 }
+            rule.waitForIdle()
+            rule.onNodeWithContentDescription("Retry b.beta").assertIsFocused()
+        }
 
     @Test
     fun beforeTheInstalledAppsAreKnownNothingIsMarked() {
