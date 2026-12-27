@@ -1,0 +1,1 @@
+Activity now refreshes which apps are installed each time you come back to it. If Retry or Clear uninstalled was selected and goes away on resume, focus moves to Delete on that row or the first job in History instead of jumping to Back. Also includes clearer wording in the app, README, and changelog.

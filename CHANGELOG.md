@@ -4,7 +4,7 @@ What changed in each version of Speed Compile, in plain words. Newest first.
 
 Speed Compile prepares the code of the apps you pick ahead of time. This is called compiling, and it can make an app open and scroll more smoothly.
 
-## Unreleased
+## 1.2.1 (27 December 2026)
 
 - Activity checks which apps are installed each time you come back to it. Before, if you uninstalled or reinstalled an app while Activity was open in the background, the Uninstalled mark stayed out of date until you reopened the screen.
 - If Retry or Clear uninstalled was selected when you left Activity and is gone when you come back, the selection moves to Delete on the same row, or to the first job in History. Before, it jumped to the Back button at the top.
